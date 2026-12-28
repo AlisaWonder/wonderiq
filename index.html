@@ -512,18 +512,24 @@ const texts=[...document.querySelectorAll("[data-t]")], alts=[...document.queryS
 texts.forEach(n=>n.dataset.ru=n.innerHTML);
 alts.forEach(n=>n.dataset.ru=n.alt);
 let lang="ru";
-function setLang(l){
+function setLang(l,save){
   lang=l;document.documentElement.lang=l;
   const i=l==="en"?0:1;
   texts.forEach(n=>{const v=T[n.dataset.t];n.innerHTML=l==="ru"||!v?n.dataset.ru:v[i]});
   alts.forEach(n=>{const v=T[n.dataset.ta];n.alt=l==="ru"||!v?n.dataset.ru:v[i]});
   document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===l));
-  try{localStorage.setItem("lang",l)}catch(e){}
+  if(save)try{localStorage.setItem("lang",l)}catch(e){}
 }
-document.querySelectorAll(".lang button").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.l)));
+document.querySelectorAll(".lang button").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.l,true)));
+/* opening language: a link like #en, then the visitor's own choice in the menu, then the browser's language, otherwise English.
+   Search robots keep the Russian page. */
+const LANGS=["ru","en","es"];
 let start=location.hash.slice(1);
-if(!["ru","en","es"].includes(start)){try{start=localStorage.getItem("lang")}catch(e){start=null}}
-if(start&&start!=="ru"&&["en","es"].includes(start))setLang(start);
+const fromLink=LANGS.includes(start);
+if(!fromLink){try{start=localStorage.getItem("lang")}catch(e){start=null}}
+if(!LANGS.includes(start))start=/bot[\/;-]|crawl|spider|slurp|Google-|GoogleOther|Lighthouse/i.test(navigator.userAgent)?"ru":
+  (navigator.languages||[navigator.language||""]).map(x=>x.split("-")[0].toLowerCase()).find(x=>LANGS.includes(x))||"en";
+if(start!=="ru")setLang(start,fromLink);
 </script>
 </body>
 </html>
